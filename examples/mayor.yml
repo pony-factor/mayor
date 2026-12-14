@@ -1,0 +1,21 @@
+name: Mayor governance
+on:
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+concurrency:
+  group: mayor-${{ github.repository }}-${{ github.event.issue.number }}
+  cancel-in-progress: false
+jobs:
+  mayor:
+    if: startsWith(github.event.comment.body, '/mayor ') && github.event.sender.type == 'User'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: pony-factor/mayor@main
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          # registry-repository: your-org/public-registry
+          registry-path: .github/mayor.json

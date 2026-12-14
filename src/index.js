@@ -76,7 +76,7 @@ async function run(event, api, settings) {
   }
   const reactions = await api.list(issuePath + "/reactions");
   const summary = summarize({group:command.group, roster, issue, comments, reviews, reviewComments, reactions, headSha, priorMentions:[...previous], required:command.required});
-  const source = "[public registry](https://github.com/" + registryRepo + "/blob/" + encodeURIComponent(registryMetadata.default_branch) + "/" + path + ")";
+  const source = "[public registry](https://github.com/" + registryRepo + "/blob/" + encodeURIComponent(registryMetadata.default_branch) + "/" + path + ") (blob `" + registryFile.sha + "`)";
   const body = render({group:command.group, action:command.action, summary, source, marker, headSha});
   await api.request(issuePath + "/comments","POST",{body});
 }
@@ -86,8 +86,8 @@ if (require.main === module) {
   const token = process.env.INPUT_TOKEN;
   if (!token) throw new Error("Missing GitHub token");
   run(event, github(token, process.env.GITHUB_API_URL || "https://api.github.com"), {
-    registryRepo: process.env.INPUT_REGISTRY_REPOSITORY,
-    registryPath: process.env.INPUT_REGISTRY_PATH
+    registryRepo: process.env["INPUT_REGISTRY-REPOSITORY"],
+    registryPath: process.env["INPUT_REGISTRY-PATH"]
   }).catch(error=>{ console.error(error.message); process.exitCode=1; });
 }
 module.exports = {github, run};

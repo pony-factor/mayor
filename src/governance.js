@@ -44,12 +44,12 @@ function summarize({group,roster,issue,comments=[],reviews=[],reviewComments=[],
     }
   }
   const rows=roster.members.map(name=>({name,eligible:eligible.includes(name),status:!eligible.includes(name)?"PR author (ineligible)":decisions.get(name)??(interacted.has(name)?"participated; no vote":"no participation"),interacted:interacted.has(name)}));
-  return {rows,threshold,approved:rows.filter(row=>row.status==="approved").length,notify:rows.filter(row=>row.eligible&&!row.interacted&&!priorMentions.includes(row.name)).map(row=>row.name)};
+  return {rows,threshold,eligibleCount:eligible.length,approved:rows.filter(row=>row.status==="approved").length,notify:rows.filter(row=>row.eligible&&!row.interacted&&!priorMentions.includes(row.name)).map(row=>row.name)};
 }
 
 function render({group,action,summary,source,marker,headSha}) {
   const notify=action==="status"?[]:summary.notify;
-  const lines=[`### Mayor: ${group}`,`Registry: ${source}`,`Eligible approvals: **${summary.approved}/${summary.threshold} required** (${summary.approved>=summary.threshold?"threshold met":"threshold not met"}).`,headSha?`Reviews counted for current head \`${headSha}\`.`:`Issue votes: \`/mayor vote ${group} approve\`, \`against\`, or \`abstain\` (repeat the full command to change your vote).`,"", "Authorized roster and participation:",...summary.rows.map(row=>`- \`${row.name}\` — ${row.status}`),"",notify.length?`Requested to participate: ${notify.map(name=>"@"+name).join(" ")}`:action==="status"?"Status only; no notifications sent.":"No new mentions; eligible members have participated or were already notified.","","This is a registry-based tally, not a GitHub merge rule.",`<!-- mayor:${marker}:${notify.join(",")} -->`];
+  const lines=[`### Mayor: ${group}`,`Registry: ${source}`,`Eligible approvals: **${summary.approved}/${summary.threshold} required** (${summary.approved>=summary.threshold?"threshold met":"threshold not met"}; ${summary.eligibleCount} eligible).`,headSha?`Reviews counted for current head \`${headSha}\`.`:`Issue votes: \`/mayor vote ${group} approve\`, \`against\`, or \`abstain\` (repeat the full command to change your vote).`,...(summary.threshold>summary.eligibleCount?["The configured threshold exceeds the eligible roster; a maintainer must adjust it."]:[]),"", "Authorized roster and participation:",...summary.rows.map(row=>`- \`${row.name}\` — ${row.status}`),"",notify.length?`Requested to participate: ${notify.map(name=>"@"+name).join(" ")}`:action==="status"?"Status only; no notifications sent.":"No new mentions; eligible members have participated or were already notified.","","This is a registry-based tally, not a GitHub merge rule.",`<!-- mayor:${marker}:${notify.join(",")} -->`];
   return lines.join("\n");
 }
 
