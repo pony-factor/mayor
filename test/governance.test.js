@@ -90,3 +90,16 @@ test("handler rejects unauthorized, ignores retries and fails closed for private
   await assert.rejects(run(event,privateRepo.api,{}),/public registry/);
   assert.equal(privateRepo.posts.length,0);
 });
+
+test("app checks that the command is still present and skips its own prior reply",async()=>{
+  const settings={botLogin:"mayor-pony[bot]",requireCurrentComment:true};
+  const removed=fakeApi();
+  await run(event,removed.api,settings);
+  assert.equal(removed.posts.length,0);
+  const current=fakeApi({comments:[event.comment]});
+  await run(event,current.api,settings);
+  assert.equal(current.posts.length,1);
+  const repeated=fakeApi({comments:[event.comment,{user:{login:"mayor-pony[bot]",type:"Bot"},body:"<!-- mayor:stewards:9:bob -->"}]});
+  await run(event,repeated.api,settings);
+  assert.equal(repeated.posts.length,0);
+});
