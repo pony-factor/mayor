@@ -7,7 +7,7 @@ function github(token, apiUrl) {
     const response = await fetch(apiUrl + path, {
       method,
       headers: {
-        Authorization: "Bearer " + token,
+        ...(token ? {Authorization: "Bearer " + token} : {}),
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "mayor-governance",
@@ -44,10 +44,11 @@ async function run(event, api, settings) {
   const registryRepo = settings.registryRepo || repo;
   const registryPath = settings.registryPath || ".github/mayor.json";
   if (!/^[\w.-]+\/[\w.-]+$/.test(registryRepo) || !/^[\w./-]+$/.test(registryPath) || registryPath.split("/").some(part=>!part || part==="." || part==="..")) throw new Error("Invalid registry location");
-  const registryMetadata = await api.request("/repos/" + registryRepo);
+  const registryApi = registryRepo.toLowerCase() === repo.toLowerCase() ? api : (settings.publicApi || api);
+  const registryMetadata = await registryApi.request("/repos/" + registryRepo);
   if (registryMetadata.private || registryMetadata.visibility !== "public") throw new Error("Mayor requires a public registry repository");
   const path = registryPath.split("/").map(encodeURIComponent).join("/");
-  const registryFile = await api.request("/repos/" + registryRepo + "/contents/" + path + "?ref=" + encodeURIComponent(registryMetadata.default_branch));
+  const registryFile = await registryApi.request("/repos/" + registryRepo + "/contents/" + path + "?ref=" + encodeURIComponent(registryMetadata.default_branch));
   if (registryFile.type !== "file" || registryFile.encoding !== "base64" || registryFile.size > 65536) throw new Error("Registry must be a small JSON file");
   const roster = readGroup(JSON.parse(Buffer.from(registryFile.content,"base64").toString("utf8")),command.group);
   const number = event.issue.number;
@@ -55,10 +56,11 @@ async function run(event, api, settings) {
   const issue = await api.request(issuePath);
   if (issue.state !== "open") return;
   const comments = await api.list(issuePath + "/comments");
+  if (settings.requireCurrentComment && !comments.some(comment=>comment.id===event.comment.id && comment.body===event.comment.body && comment.user?.login?.toLowerCase()===actor.toLowerCase())) return;
   const marker = command.group + ":" + event.comment.id;
   const previous = new Set();
   for (const comment of comments) {
-    if (comment.user?.login !== "github-actions[bot]" || comment.user?.type !== "Bot") continue;
+    if (comment.user?.login !== (settings.botLogin || "github-actions[bot]") || comment.user?.type !== "Bot") continue;
     const match = /<!-- mayor:([a-z][a-z0-9-]{0,39}):(\d+):([a-z0-9,-]*) -->\s*$/.exec(comment.body);
     if (!match || match[1] !== command.group) continue;
     if (match[2] === String(event.comment.id)) return;
