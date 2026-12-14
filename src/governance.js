@@ -26,7 +26,7 @@ function summarize({group,roster,issue,comments=[],reviews=[],reviewComments=[],
   const author=login(issue.user);
   const eligible=roster.members.filter(name=>!headSha||name!==author);
   const threshold=required ?? roster.required;
-  if (!Number.isInteger(threshold)||threshold<1||threshold>eligible.length) throw new Error("Threshold exceeds the number of eligible voters; specify a smaller threshold or adjust the registry");
+  if (!Number.isInteger(threshold)||threshold<1||threshold>roster.members.length) throw new Error("Threshold exceeds the registered group size");
   const interacted=new Set([author,...[...comments,...reviews,...reviewComments,...reactions].map(item=>login(item.user))]);
   const decisions=new Map();
   if (headSha) {

@@ -1,0 +1,16 @@
+name: Mayor
+description: Notify registered governance groups and report eligible votes
+inputs:
+  token:
+    description: Caller repository GITHUB_TOKEN (issues and pull-requests write)
+    required: true
+  registry-repository:
+    description: Public owner/repo containing the registry; defaults to caller repository
+    required: false
+  registry-path:
+    description: JSON registry on the public repository default branch
+    default: .github/mayor.json
+    required: false
+runs:
+  using: node24
+  main: src/index.js
